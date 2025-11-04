@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ms" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Auto Kalendar Sesi Akademik — KPM 2025/2026 (Kumpulan A · Kelantan)</title>
+<meta name="color-scheme" content="light dark">
+<style>
+:root{
+  --bg:#f7f9fc; --card:#ffffff; --ink:#0b1726; --muted:#667085; --line:#e6edf4; --accent:#2563eb;
+  --good:#16a34a; --warn:#f59e0b; --bad:#ef4444; --info:#0ea5e9; --weekend:#f1f5f9; --holiday:#fff3cd;
+}
+@media (prefers-color-scheme: dark){
+  :root{ --bg:#0e1420; --card:#111827; --ink:#e5e7eb; --muted:#9ca3af; --line:#1f2937; --accent:#60a5fa; --weekend:#0b1220; --holiday:#3b2f00; }
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Arial}
+header{position:sticky;top:0;z-index:10;background:var(--card);border-bottom:1px solid var(--line);}
+.header-inner{max-width:1100px;margin:0 auto;display:flex;align-items:center;gap:12px;padding:12px 16px;flex-wrap:wrap}
+h1{font-size:20px;margin:0;font-weight:800}
+.badge{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.controls{display:flex;gap:8px;align-items:center;margin-left:auto;flex-wrap:wrap}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:8px 10px;border-radius:10px;font-weight:600;cursor:pointer}
+.btn:active{transform:translateY(1px)}
+select, input[type="date"]{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px}
+
+.container{max-width:1100px;margin:0 auto;padding:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0 16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi h3{margin:0 0 6px;font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.02em}
+.kpi .num{font-size:28px;font-weight:800}
+.kpi .sub{font-size:12px;color:var(--muted)}
+
+.calendar{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.monthbar{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid var(--line)}
+.monthbar h2{margin:0;font-size:18px;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(7,1fr)}
+.cell, .dow{border-bottom:1px solid var(--line);border-right:1px solid var(--line);min-height:86px;padding:8px;position:relative}
+.grid .cell:nth-child(7n){border-right:none}
+.grid .dow{background:var(--weekend); font-size:12px; font-weight:700; color:var(--muted)}
+.cell .date{font-variant-numeric:tabular-nums;font-weight:700;font-size:12px;color:var(--muted)}
+.cell.school{background:linear-gradient(180deg, rgba(22,163,74,0.1), transparent 70%)}
+.cell.weekend{background:var(--weekend)}
+.cell.holiday{background:var(--holiday)}
+.cell.today{outline:2px solid var(--accent); outline-offset:-2px; border-radius:8px}
+.tag{position:absolute;right:6px;top:6px;font-size:10px;padding:2px 6px;border-radius:8px;border:1px solid var(--line);color:var(--muted);background:rgba(255,255,255,0.6)}
+.tag.hari{right:auto;left:6px;background:transparent;color:var(--accent);border:none;font-weight:800}
+.legend{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px}
+.legend .pill{font-size:12px;padding:4px 8px;border-radius:999px;border:1px solid var(--line)}
+.pill.school{background:linear-gradient(180deg, rgba(22,163,74,0.15), transparent 70%)}
+.pill.holiday{background:var(--holiday)}
+.pill.weekend{background:var(--weekend)}
+.pill.today{outline:2px solid var(--accent)}
+
+.details{margin-top:14px}
+.table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.table th, .table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+.table th{background:var(--weekend);color:var(--muted);font-weight:700}
+.help{color:var(--muted);font-size:12px;margin-top:10px}
+small.code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(148,163,184,.15);padding:2px 6px;border-radius:6px}
+.footer{color:var(--muted);font-size:12px;text-align:center;margin:24px 0 32px}
+
+@media (max-width:640px){
+  .cell{min-height:72px}
+  .header-inner{gap:8px}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <h1>Auto Kalendar Sesi Akademik</h1>
+    <span class="badge">KPM 2025/2026 · Kumpulan A · Kelantan</span>
+    <div class="controls">
+      <button class="btn" id="prevBtn" aria-label="Bulan sebelumnya">◀</button>
+      <select id="monthSelect" aria-label="Pilih bulan"></select>
+      <select id="yearSelect" aria-label="Pilih tahun"></select>
+      <button class="btn" id="todayBtn">Hari Ini</button>
+      <button class="btn" id="printBtn">Cetak</button>
+      <button class="btn" id="addEventBtn">Tambah Cuti Peristiwa</button>
+      <button class="btn" id="toggleThemeBtn">🌗</button>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+  <div class="kpis">
+    <div class="kpi">
+      <h3>Hari ke- (setakat hari ini)</h3>
+      <div class="num" id="hariKe">—</div>
+      <div class="sub">Bermula 16 Feb 2025 hingga 18 Dis 2025</div>
+    </div>
+    <div class="kpi">
+      <h3>Jumlah Hari Sekolah Sesi</h3>
+      <div class="num" id="totalHari">—</div>
+      <div class="sub">Tidak termasuk cuti penggal, perayaan & peristiwa</div>
+    </div>
+    <div class="kpi">
+      <h3>Baki Hari Sekolah</h3>
+      <div class="num" id="bakiHari">—</div>
+      <div class="sub" id="todayLabel">—</div>
+    </div>
+  </div>
+
+  <div class="calendar">
+    <div class="monthbar">
+      <h2 id="monthTitle">—</h2>
+      <div class="legend">
+        <span class="pill school">Hari Sekolah (A–Khamis)</span>
+        <span class="pill weekend">Jumaat–Sabtu</span>
+        <span class="pill holiday">Cuti (Penggal/Perayaan/Peristiwa)</span>
+        <span class="pill today">Hari Ini</span>
+      </div>
+    </div>
+    <div class="grid" id="dowRow"></div>
+    <div class="grid" id="grid"></div>
+  </div>
+
+  <div class="details">
+    <table class="table">
+      <thead><tr>
+        <th>Tarikh</th><th>Hari</th><th>Status</th><th>Keterangan</th><th>Hari ke-</th>
+      </tr></thead>
+      <tbody id="list"></tbody>
+    </table>
+    <p class="help">Tambah cuti peristiwa sekolah melalui butang <b>“Tambah Cuti Peristiwa”</b>. Data disimpan dalam <small class="code">localStorage</small> dan akan diambil kira dalam pengiraan.</p>
+  </div>
+
+  <p class="footer">© 2025 — SK Chicha Menyabong · Fail HTML tunggal · Boleh digunakan offline. Tukar tema dengan butang 🌗.</p>
+</div>
+
+<script>
+/* ====== KONFIGURASI SESI (boleh ubah jika KPM kemaskini) ====== */
+const START = new Date('2025-02-16');     // Mula sesi Kumpulan A
+const END   = new Date('2025-12-18');     // Akhir sesi (tidak termasuk cuti akhir tahun)
+const SCHOOL_DOW = [0,1,2,3,4];           // Ahad(0)–Khamis(4) bagi Kumpulan A (JS: Ahad=0..Sabtu=6)
+
+// Cuti Penggal (inklusif)
+const CUTI_RANGE = [
+  ['2025-05-29','2025-06-09'], // Cuti Penggal 1
+  ['2025-09-12','2025-09-20'], // Cuti Penggal 2
+].map(([a,b])=>[new Date(a), new Date(b)]);
+
+// Cuti Perayaan & Kelepasan Am (tarikh spesifik yang jatuh hari sekolah)
+const HOLIDAYS_BASE = [
+  // Aidilfitri 2025: PH 31 Mac (Isn), 1 Apr (Sel) + Tambahan KPM 30 Mac, 2 & 3 Apr
+  ['2025-03-30','Tambahan KPM Aidilfitri'],
+  ['2025-03-31','Hari Raya Aidilfitri'],
+  ['2025-04-01','Hari Raya Aidilfitri'],
+  ['2025-04-02','Tambahan KPM Aidilfitri'],
+  ['2025-04-03','Tambahan KPM Aidilfitri'],
+  // Hari Kebangsaan (Ahad)
+  ['2025-08-31','Hari Kebangsaan'],
+  // Keputeraan Sultan Kelantan
+  ['2025-09-29','Keputeraan Sultan Kelantan'],
+  ['2025-09-30','Keputeraan Sultan Kelantan'],
+  // Deepavali 20 Okt (Isn) + Tambahan KPM 19 & 21 Okt
+  ['2025-10-19','Tambahan KPM Deepavali'],
+  ['2025-10-20','Deepavali'],
+  ['2025-10-21','Tambahan KPM Deepavali'],
+];
+
+/* ====== Utiliti Tarikh ====== */
+function ymd(d){ return d.toISOString().slice(0,10); }
+function atMidnight(d){ return new Date(d.getFullYear(), d.getMonth(), d.getDate()); }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function inRange(d,[a,b]){ const x=atMidnight(d); return x>=atMidnight(a) && x<=atMidnight(b); }
+function listDates(a,b){ const out=[]; let d=atMidnight(a); const end=atMidnight(b); while(d<=end){ out.push(new Date(d)); d=addDays(d,1); } return out; }
+function msLocale(d){ return d.toLocaleDateString('ms-MY',{weekday:'short', day:'2-digit', month:'short', year:'numeric'}); }
+function monthName(ms, y){ return new Date(y, ms, 1).toLocaleDateString('ms-MY',{month:'long', year:'numeric'}); }
+
+/* ====== Cuti Peristiwa (user-defined, simpan localStorage) ====== */
+const LS_KEY = 'skcm_cuti_peristiwa_2025A';
+function loadCustomEvents(){
+  try{ return JSON.parse(localStorage.getItem(LS_KEY) || '[]'); }catch(e){ return []; }
+}
+function saveCustomEvents(arr){ localStorage.setItem(LS_KEY, JSON.stringify(arr)); }
+function addCustomEvent(iso, text){
+  const arr = loadCustomEvents();
+  if (!iso) return;
+  arr.push({date: iso, note: text||'Cuti Peristiwa Sekolah'});
+  saveCustomEvents(arr);
+}
+
+/* ====== Model Kalendar ====== */
+function buildHolidayMap(){
+  const map = new Map();
+  // Base holidays
+  for(const [iso, label] of HOLIDAYS_BASE){
+    map.set(iso, label);
+  }
+  // Custom events
+  for(const {date, note} of loadCustomEvents()){
+    map.set(date, note || 'Cuti Peristiwa Sekolah');
+  }
+  return map;
+}
+function isInCutiRange(d){
+  return CUTI_RANGE.some(r => inRange(d, r));
+}
+function isHolidayDate(d, hmap){
+  const iso = ymd(d);
+  if (hmap.has(iso)) return hmap.get(iso);
+  return null;
+}
+function isSchoolDay(d, hmap){
+  const dow = d.getDay(); // 0..6
+  if (!SCHOOL_DOW.includes(dow)) return false;
+  if (isInCutiRange(d)) return false;
+  if (isHolidayDate(d, hmap)) return false;
+  return true;
+}
+function computeSessionDays(hmap){
+  const all = listDates(START, END);
+  const info = [];
+  let counter = 0;
+  for(const d of all){
+    let status = 'Sekolah';
+    let note = '';
+    const dow = d.getDay();
+    const isWeekend = !SCHOOL_DOW.includes(dow);
+    const hrLabel = isHolidayDate(d, hmap);
+    if (isWeekend){ status = 'Jum/ Sab'; }
+    if (isInCutiRange(d)){ status = 'Cuti Penggal'; }
+    if (hrLabel){ status = 'Cuti'; note = hrLabel; }
+    let isSch = (status==='Sekolah');
+    if (isSch){ counter += 1; }
+    info.push({
+      date: d,
+      iso: ymd(d),
+      dow: d.toLocaleDateString('ms-MY',{weekday:'short'}),
+      isWeekend,
+      status,
+      note,
+      isSchool: isSch,
+      hariKe: isSch ? counter : ''
+    });
+  }
+  return info;
+}
+
+/* ====== Render UI ====== */
+const monthSelect = document.getElementById('monthSelect');
+const yearSelect  = document.getElementById('yearSelect');
+const monthTitle  = document.getElementById('monthTitle');
+const gridEl      = document.getElementById('grid');
+const dowRow      = document.getElementById('dowRow');
+const listEl      = document.getElementById('list');
+const hariKeEl    = document.getElementById('hariKe');
+const totalHariEl = document.getElementById('totalHari');
+const bakiHariEl  = document.getElementById('bakiHari');
+const todayLabel  = document.getElementById('todayLabel');
+
+const prevBtn     = document.getElementById('prevBtn');
+const todayBtn    = document.getElementById('todayBtn');
+const printBtn    = document.getElementById('printBtn');
+const addEventBtn = document.getElementById('addEventBtn');
+const toggleThemeBtn = document.getElementById('toggleThemeBtn');
+
+// Populate month/year selects
+function initSelectors(){
+  monthSelect.innerHTML='';
+  for(let m=0;m<12;m++){
+    const opt=document.createElement('option'); opt.value=m; opt.textContent=new Date(2000,m,1).toLocaleDateString('ms-MY',{month:'long'});
+    monthSelect.appendChild(opt);
+  }
+  yearSelect.innerHTML='';
+  for(let y=START.getFullYear(); y<=END.getFullYear(); y++){
+    const opt=document.createElement('option'); opt.value=y; opt.textContent=y; yearSelect.appendChild(opt);
+  }
+}
+
+let current = (function(){
+  const now=new Date();
+  if (now<START) return new Date(START);
+  if (now>END)   return new Date(END);
+  return now;
+})();
+
+function setSelectFromCurrent(){
+  monthSelect.value = String(current.getMonth());
+  yearSelect.value  = String(current.getFullYear());
+  monthTitle.textContent = monthName(current.getMonth(), current.getFullYear());
+}
+
+// Build DOW header
+function renderDOW(){
+  const names = ['Aha','Isn','Sel','Rab','Kha','Jum','Sab'];
+  dowRow.innerHTML='';
+  for(const n of names){
+    const th=document.createElement('div'); th.className='dow'; th.textContent=n; dowRow.appendChild(th);
+  }
+}
+
+function renderAll(){
+  const hmap = buildHolidayMap();
+  const info = computeSessionDays(hmap);
+  // KPIs
+  const today = new Date();
+  const capped = today<START?START: (today>END?END:today);
+  const upto = info.filter(x => x.date<=capped && x.isSchool).length;
+  const total = info.filter(x => x.isSchool).length;
+  hariKeEl.textContent = upto;
+  totalHariEl.textContent = total;
+  bakiHariEl.textContent = Math.max(total - upto, 0);
+  todayLabel.textContent = "Setakat " + today.toLocaleDateString('ms-MY',{weekday:'long', day:'2-digit', month:'long', year:'numeric'});
+
+  // Calendar grid for current month
+  const y = current.getFullYear(), m = current.getMonth();
+  const first = new Date(y, m, 1);
+  const last  = new Date(y, m+1, 0);
+  const startCell = (first.getDay()); // 0..6 (Ahad..Sabtu)
+  const daysInMonth = last.getDate();
+  gridEl.innerHTML='';
+
+  // prepend empty cells
+  for(let i=0;i<startCell;i++){
+    const e=document.createElement('div'); e.className='cell'; gridEl.appendChild(e);
+  }
+  for(let d=1; d<=daysInMonth; d++){
+    const dt = new Date(y, m, d);
+    const rec = info.find(x=> x.iso===ymd(dt));
+    const c = document.createElement('div');
+    c.className = 'cell';
+    if (rec){
+      if (rec.isSchool) c.classList.add('school');
+      if (rec.isWeekend) c.classList.add('weekend');
+      if (rec.status==='Cuti' || rec.status==='Cuti Penggal') c.classList.add('holiday');
+      if (ymd(dt)===ymd(new Date())) c.classList.add('today');
+
+      const dEl=document.createElement('div'); dEl.className='date'; dEl.textContent=d.toString().padStart(2,'0');
+      c.appendChild(dEl);
+      if (rec.isSchool){
+        const tag=document.createElement('span'); tag.className='tag hari'; tag.textContent = '#' + rec.hariKe;
+        c.appendChild(tag);
+      }
+      if (rec.status!=='Sekolah'){
+        const tag=document.createElement('span'); tag.className='tag'; tag.textContent = rec.status;
+        c.appendChild(tag);
+      }
+      if (rec.note){
+        const p=document.createElement('div'); p.className='note'; p.style.fontSize='11px'; p.style.marginTop='18px'; p.textContent=rec.note;
+        c.appendChild(p);
+      }
+      c.title = (rec.isSchool? 'Hari ke-'+rec.hariKe+' · ':'') + rec.dow + ', ' + msLocale(dt) + (rec.note? ' — '+rec.note:'') + (rec.status!=='Sekolah'?' ['+rec.status+']':'');
+    }else{
+      const dEl=document.createElement('div'); dEl.className='date'; dEl.textContent=d.toString().padStart(2,'0'); c.appendChild(dEl);
+    }
+    gridEl.appendChild(c);
+  }
+
+  // Fill list table (only current month for brevity)
+  listEl.innerHTML='';
+  for(const r of info.filter(x=> x.date>=first && x.date<=last)){
+    const tr=document.createElement('tr');
+    tr.innerHTML = `<td>${r.iso}</td>
+      <td>${r.dow}</td>
+      <td>${r.status}${r.isSchool?'': (r.status==='Cuti' || r.status==='Cuti Penggal' ? '' : (r.isWeekend?'':'') )}</td>
+      <td>${r.note||''}</td>
+      <td style="font-weight:700">${r.hariKe||''}</td>`;
+    listEl.appendChild(tr);
+  }
+}
+
+/* ====== Interaksi / Navigasi ====== */
+initSelectors();
+renderDOW();
+setSelectFromCurrent();
+renderAll();
+
+prevBtn.addEventListener('click', ()=>{
+  const m=current.getMonth(), y=current.getFullYear();
+  if (m===0){ current=new Date(y-1,11,1); } else { current=new Date(y,m-1,1); }
+  setSelectFromCurrent(); renderAll();
+});
+todayBtn.addEventListener('click', ()=>{
+  const now=new Date();
+  current = (now<START? new Date(START) : (now>END? new Date(END) : new Date(now.getFullYear(), now.getMonth(),1)));
+  setSelectFromCurrent(); renderAll();
+});
+monthSelect.addEventListener('change', ()=>{ current=new Date(parseInt(yearSelect.value), parseInt(monthSelect.value), 1); setSelectFromCurrent(); renderAll(); });
+yearSelect.addEventListener('change',  ()=>{ current=new Date(parseInt(yearSelect.value), parseInt(monthSelect.value), 1); setSelectFromCurrent(); renderAll(); });
+printBtn.addEventListener('click', ()=> window.print());
+
+addEventBtn.addEventListener('click', ()=>{
+  const iso = prompt('Masukkan tarikh cuti peristiwa (YYYY-MM-DD):');
+  if(!iso) return;
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)){ alert('Format tarikh tidak sah. Guna YYYY-MM-DD.'); return; }
+  const note = prompt('Catatan/jenis cuti (cth: Cuti Peristiwa Sukan Sekolah)');
+  addCustomEvent(iso, note);
+  renderAll();
+  alert('Ditambah: '+iso+(note? ' — '+note:''));
+});
+
+// Theme toggle
+(function(){
+  const THEME_KEY='skcm_theme';
+  const saved = localStorage.getItem(THEME_KEY);
+  if (saved) document.documentElement.setAttribute('data-theme', saved);
+  toggleThemeBtn.addEventListener('click', ()=>{
+    const cur = document.documentElement.getAttribute('data-theme')||'light';
+    const next = (cur==='light')?'dark':'light';
+    document.documentElement.setAttribute('data-theme', next);
+    localStorage.setItem(THEME_KEY, next);
+  });
+})();
+</script>
+</body>
+</html>
